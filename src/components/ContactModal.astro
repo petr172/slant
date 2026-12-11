@@ -1,5 +1,6 @@
 ---
 import type { Lang } from '../i18n/ui'
+import BookingWidget from './BookingWidget.astro'
 
 interface Props {
   lang?: Lang
@@ -35,17 +36,6 @@ const t = {
     errSend: 'Něco se pokazilo. Zkuste to prosím znovu nebo napište na petr@slant.cz.',
     modeWrite: 'Napište nám',
     modeCall: 'Rezervovat call',
-    callHeading: 'Vyberte si termín',
-    callSub: '30 minut · Google Meet · Europe/Prague',
-    callLoading: 'Načítám volné termíny…',
-    callEmpty: 'Teď nemáme volný žádný termín. Napište nám a ozveme se.',
-    callError: 'Termíny se nepodařilo načíst. Zkuste to znovu, nebo nám napište.',
-    callTaken: 'Tenhle termín si někdo právě zabral. Vyberte prosím jiný.',
-    callDetailHeading: 'Kdo se s námi potká?',
-    callNotePlaceholder: 'O čem si chcete promluvit? (volitelné)',
-    callConfirm: 'Potvrdit rezervaci',
-    callBooking: 'Rezervuji…',
-    callThanks: 'Zarezervováno! Pozvánka s Google Meet odkazem vám právě letí do e-mailu.',
   },
   en: {
     writeHeading: 'Tell us about your project',
@@ -70,17 +60,6 @@ const t = {
     errSend: 'Something went wrong. Please try again or email petr@slant.cz.',
     modeWrite: 'Write to us',
     modeCall: 'Book a call',
-    callHeading: 'Pick a time',
-    callSub: '30 minutes · Google Meet · Europe/Prague',
-    callLoading: 'Loading available times…',
-    callEmpty: 'No open slots right now. Drop us a line instead and we’ll get back to you.',
-    callError: 'Couldn’t load available times. Try again, or write to us.',
-    callTaken: 'Someone just grabbed that slot. Please pick another one.',
-    callDetailHeading: 'Who are we meeting?',
-    callNotePlaceholder: 'What would you like to talk about? (optional)',
-    callConfirm: 'Confirm booking',
-    callBooking: 'Booking…',
-    callThanks: 'Booked! An invite with a Google Meet link is on its way to your inbox.',
   },
 }[lang]
 ---
@@ -149,42 +128,9 @@ const t = {
     <!-- Honeypot — skrytý před lidmi, vyplní jen boti -->
     <input type="checkbox" name="botcheck" id="modal-botcheck" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:0;height:0;opacity:0" aria-hidden="true" />
 
-    <!-- Booking: výběr termínu -->
+    <!-- Booking (sdílená s /rezervace) -->
     <div class="modal__step" data-step="call" hidden>
-      <h2 class="modal__heading">{t.callHeading}</h2>
-      <p class="modal__call-sub">{t.callSub}</p>
-      <p class="modal__call-status" id="call-status" hidden></p>
-      <button type="button" class="modal__btn modal__btn--outline modal__call-fallback" id="call-fallback" hidden>{t.modeWrite}</button>
-      <div class="modal__call-days" id="call-days" role="tablist" hidden></div>
-      <div class="modal__call-slots" id="call-slots" hidden></div>
-    </div>
-
-    <!-- Booking: údaje + potvrzení -->
-    <div class="modal__step" data-step="call-detail" hidden>
-      <p class="modal__greeting" id="call-picked"></p>
-      <h2 class="modal__heading">{t.callDetailHeading}</h2>
-      <input class="modal__input" type="text" id="call-name" name="name" placeholder={t.namePlaceholder} autocomplete="name" required aria-describedby="call-name-err" />
-      <p class="modal__error" id="call-name-err" hidden>{t.errName}</p>
-      <input class="modal__input" type="email" id="call-email" name="email" placeholder={t.emailPlaceholder} autocomplete="email" required aria-describedby="call-email-err" />
-      <p class="modal__error" id="call-email-err" hidden>{t.errEmail}</p>
-      <textarea class="modal__textarea modal__textarea--sm" id="call-note" rows="3" placeholder={t.callNotePlaceholder}></textarea>
-      <p class="modal__error" id="call-send-err" hidden>{t.errSend}</p>
-      <div class="modal__actions">
-        <button type="button" class="modal__back" id="call-back">{t.back}</button>
-        <button type="button" class="modal__btn modal__btn--primary" id="call-submit" data-label-send={t.callConfirm} data-label-sending={t.callBooking}>{t.callConfirm}</button>
-      </div>
-    </div>
-
-    <!-- Booking: hotovo -->
-    <div class="modal__step modal__step--thanks" data-step="call-thanks" hidden>
-      <div class="modal__thanks-icon">
-        <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="var(--clr-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="24" cy="24" r="22"/>
-          <path d="M14 24l7 7 13-14"/>
-        </svg>
-      </div>
-      <p class="modal__thanks-text">{t.callThanks}</p>
-      <button class="modal__btn modal__btn--outline" id="call-done">{t.close}</button>
+      <BookingWidget lang={lang} inModal />
     </div>
 
     <!-- Thank you state -->
@@ -197,12 +143,6 @@ const t = {
       </div>
       <p class="modal__thanks-text">{t.thanks}</p>
       <button class="modal__btn modal__btn--outline" id="modal-done">{t.close}</button>
-    </div>
-
-    <!-- Progress (bottom) -->
-    <div class="modal__progress" id="modal-progress">
-      <div class="modal__progress-track"><span class="modal__progress-fill" id="modal-progress-fill"></span></div>
-      <span class="modal__progress-count"><span id="modal-step-num">1</span>/<span id="modal-step-total">2</span></span>
     </div>
 
     <!-- Přímý kontakt na vstupních obrazovkách -->
@@ -219,6 +159,7 @@ const t = {
 
 <script>
   import { gsap } from 'gsap'
+  import { track } from '../lib/track'
 
   const modal   = document.getElementById('contact-modal') as HTMLElement
   const backdrop = modal?.querySelector('.modal__backdrop') as HTMLElement
@@ -226,17 +167,11 @@ const t = {
   const closeBtn = modal?.querySelector('.modal__close') as HTMLButtonElement
   const submitBtn = document.getElementById('modal-submit') as HTMLButtonElement
   const doneBtn  = document.getElementById('modal-done') as HTMLButtonElement
-  const steps = modal?.querySelectorAll<HTMLElement>('.modal__step')
+  const steps = modal?.querySelectorAll<HTMLElement>('.modal__dialog > .modal__step')
   const MAX_MB = Number(modal?.dataset.maxMb ?? 3)
 
   let openedAt = 0
   let currentStep: number | string = 'write'
-
-  // Měření běží jen po souhlasu (jinak posthog/__gtag neexistují). Nikdy sem nedávat jméno, e-mail ani zprávu.
-  function track(event: string, props: Record<string, string | number> = {}) {
-    ;(window as any).posthog?.capture(event, props)
-    ;(window as any).__gtag?.('event', event, props)
-  }
 
   // ── Focus trap ────────────────────────────────────────────────────────────
   function getFocusable(): HTMLElement[] {
@@ -278,34 +213,15 @@ const t = {
   ;(window as any).openModal  = openModal
   ;(window as any).closeModal = closeModal
 
-  // ── Progress + steps ────────────────────────────────────────────────────────
-  const progress = document.getElementById('modal-progress') as HTMLElement | null
-  const progressFill = document.getElementById('modal-progress-fill') as HTMLElement | null
-  const stepNum = document.getElementById('modal-step-num') as HTMLElement | null
-  const stepTotal = document.getElementById('modal-step-total') as HTMLElement | null
-  // Pozice kroku v progressu: [aktuální, celkem]. Jen booking, formulář je na jedné obrazovce.
-  const STEP_META: Record<string, [number, number]> = {
-    'call': [1, 2], 'call-detail': [2, 2],
-  }
-  function updateProgress(n: number | string) {
-    if (!progress) return
-    const meta = STEP_META[String(n)]
-    if (!meta) { progress.setAttribute('hidden', ''); return }  // thanks / call-thanks
-    const [cur, total] = meta
-    progress.removeAttribute('hidden')
-    if (stepNum) stepNum.textContent = String(cur)
-    if (stepTotal) stepTotal.textContent = String(total)
-    if (progressFill) progressFill.style.width = `${(cur / total) * 100}%`
+  // Přepínač záložek a přímý kontakt jen na vstupních obrazovkách
+  function setEntry(isEntry: boolean) {
+    document.getElementById('modal-mode')?.toggleAttribute('hidden', !isEntry)
+    document.getElementById('modal-direct')?.toggleAttribute('hidden', !isEntry)
   }
   function showStep(n: number | string, animate = true) {
     currentStep = n
     track('contact_step_viewed', { step: String(n) })
-    updateProgress(n)
-    // Přepínač režimů jen na vstupních obrazovkách
-    const modeBar = document.getElementById('modal-mode')
-    const isEntry = n === 'write' || n === 'call'
-    modeBar?.toggleAttribute('hidden', !isEntry)
-    document.getElementById('modal-direct')?.toggleAttribute('hidden', !isEntry)
+    setEntry(n === 'write' || n === 'call')
     steps?.forEach(el => {
       const isTarget = el.dataset.step === String(n)
       if (isTarget) {
@@ -437,189 +353,26 @@ const t = {
   closeBtn?.addEventListener('click', closeModal)
   backdrop?.addEventListener('click', closeModal)
 
-  // ── Booking (Google Calendar) ────────────────────────────────────────────
+  // ── Záložky: formulář × rezervace ────────────────────────────────────────
   const modeWriteBtn = document.getElementById('modal-mode-write') as HTMLButtonElement | null
   const modeCallBtn  = document.getElementById('modal-mode-call') as HTMLButtonElement | null
-  const callStatus = document.getElementById('call-status') as HTMLElement | null
-  const callFallback = document.getElementById('call-fallback') as HTMLButtonElement | null
-  const callDays   = document.getElementById('call-days') as HTMLElement | null
-  const callSlots  = document.getElementById('call-slots') as HTMLElement | null
-  const callPicked = document.getElementById('call-picked') as HTMLElement | null
-  const callName   = document.getElementById('call-name') as HTMLInputElement | null
-  const callEmail  = document.getElementById('call-email') as HTMLInputElement | null
-  const callNote   = document.getElementById('call-note') as HTMLTextAreaElement | null
-  const callNameErr  = document.getElementById('call-name-err') as HTMLElement | null
-  const callEmailErr = document.getElementById('call-email-err') as HTMLElement | null
-  const callSendErr  = document.getElementById('call-send-err') as HTMLElement | null
-  const callSubmit = document.getElementById('call-submit') as HTMLButtonElement | null
-  const callBack   = document.getElementById('call-back') as HTMLButtonElement | null
-  const callDone   = document.getElementById('call-done') as HTMLButtonElement | null
-
-  const ct = () => (isEn()
-    ? { loading: 'Loading available times…', empty: 'No open slots right now. Drop us a line instead and we’ll get back to you.', error: 'Couldn’t load available times. Try again, or write to us.', taken: 'Someone just grabbed that slot. Please pick another one.' }
-    : { loading: 'Načítám volné termíny…', empty: 'Teď nemáme volný žádný termín. Napište nám a ozveme se.', error: 'Termíny se nepodařilo načíst. Zkuste to znovu, nebo nám napište.', taken: 'Tenhle termín si někdo právě zabral. Vyberte prosím jiný.' })
-
-  type SlotDay = { date: string; slots: Array<{ start: string; label: string }> }
-  let slotDays: SlotDay[] = []
-  let slotsFetchedAt = 0
-  let selectedDay = 0
-  let selectedStart: string | null = null
-  let selectedLabel = ''
-
   function setMode(mode: 'write' | 'call') {
     ;([[modeWriteBtn, 'write'], [modeCallBtn, 'call']] as const).forEach(([btn, m]) => {
       btn?.classList.toggle('is-active', mode === m)
       btn?.setAttribute('aria-selected', String(mode === m))
     })
-    if (mode === 'write') showStep('write')
-    else { showStep('call'); loadSlots() }
+    showStep(mode)
   }
   modeWriteBtn?.addEventListener('click', () => setMode('write'))
   modeCallBtn?.addEventListener('click', () => setMode('call'))
+  // Kroky uvnitř rezervace hlásí BookingWidget
+  modal?.addEventListener('booking:step', (e) => {
+    currentStep = (e as CustomEvent<string>).detail
+    setEntry(currentStep === 'call')
+  })
 
   modal?.querySelectorAll<HTMLAnchorElement>('.modal__direct a').forEach((a) => {
     a.addEventListener('click', () => track('contact_detail_clicked', { detail: a.protocol === 'tel:' ? 'phone' : 'email' }))
-  })
-
-  function fmtDay(dateStr: string): string {
-    const [y, m, d] = dateStr.split('-').map(Number)
-    const date = new Date(Date.UTC(y, m - 1, d, 12))
-    return new Intl.DateTimeFormat(isEn() ? 'en-GB' : 'cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(date)
-  }
-
-  function showCallStatus(text: string | null, showFallback = false) {
-    if (callStatus) {
-      if (!text) callStatus.setAttribute('hidden', '')
-      else { callStatus.textContent = text; callStatus.removeAttribute('hidden') }
-    }
-    callFallback?.toggleAttribute('hidden', !(text && showFallback))
-  }
-  // „Napište nám“ z prázdného/chybového stavu → přepne na formulář (krok 1)
-  callFallback?.addEventListener('click', () => setMode('write'))
-
-  async function loadSlots(force = false) {
-    if (!callDays || !callSlots) return
-    if (!force && slotDays.length && Date.now() - slotsFetchedAt < 60_000) { renderDays(); return }
-    showCallStatus(ct().loading)
-    callDays.setAttribute('hidden', ''); callSlots.setAttribute('hidden', '')
-    try {
-      const res = await fetch('/api/booking')
-      if (!res.ok) throw new Error(String(res.status))
-      const data = await res.json()
-      slotDays = data.days ?? []
-      slotsFetchedAt = Date.now()
-      selectedDay = 0
-      if (!slotDays.length) { track('contact_error', { flow: 'no_slots' }); showCallStatus(ct().empty, true); return }
-      showCallStatus(null)
-      renderDays()
-    } catch {
-      track('contact_error', { flow: 'slots_load' })
-      showCallStatus(ct().error, true)
-    }
-  }
-
-  function renderDays() {
-    if (!callDays || !callSlots) return
-    if (!slotDays.length) { showCallStatus(ct().empty, true); return }
-    callDays.innerHTML = ''
-    slotDays.forEach((day, i) => {
-      const b = document.createElement('button')
-      b.type = 'button'
-      b.className = 'modal__day' + (i === selectedDay ? ' is-active' : '')
-      b.textContent = fmtDay(day.date)
-      b.addEventListener('click', () => { selectedDay = i; renderDays() })
-      callDays.appendChild(b)
-    })
-    callDays.removeAttribute('hidden')
-    requestAnimationFrame(updateDayFade)
-    renderSlots()
-  }
-
-  // Fade na krajích jen tam, kam se dá ještě scrollovat
-  function updateDayFade() {
-    if (!callDays) return
-    const { scrollLeft, scrollWidth, clientWidth } = callDays
-    const left = scrollLeft > 4
-    const right = scrollLeft + clientWidth < scrollWidth - 4
-    const mask = `linear-gradient(to right, ${left ? 'transparent' : '#000'}, #000 1.75rem, #000 calc(100% - 1.75rem), ${right ? 'transparent' : '#000'})`
-    ;(callDays.style as any).webkitMaskImage = mask
-    callDays.style.maskImage = mask
-  }
-  callDays?.addEventListener('scroll', updateDayFade, { passive: true })
-
-  function renderSlots() {
-    if (!callSlots) return
-    callSlots.innerHTML = ''
-    const day = slotDays[selectedDay]
-    if (!day) return
-    day.slots.forEach(slot => {
-      const b = document.createElement('button')
-      b.type = 'button'
-      b.className = 'modal__slot'
-      b.textContent = slot.label
-      b.addEventListener('click', () => {
-        selectedStart = slot.start
-        selectedLabel = `${fmtDay(day.date)} · ${slot.label}`
-        if (callPicked) callPicked.textContent = selectedLabel
-        showStep('call-detail')
-        requestAnimationFrame(() => callName?.focus())
-      })
-      callSlots.appendChild(b)
-    })
-    callSlots.removeAttribute('hidden')
-  }
-
-  callBack?.addEventListener('click', () => showStep('call'))
-  callDone?.addEventListener('click', closeModal)
-  callName?.addEventListener('input', () => { if (callName.value.trim()) showErr(callNameErr, callName, false) })
-  callEmail?.addEventListener('input', () => { if (EMAIL_RE.test(callEmail.value.trim())) showErr(callEmailErr, callEmail, false) })
-
-  callSubmit?.addEventListener('click', async () => {
-    showErr(callSendErr, null, false)
-    if (!callName?.value.trim()) { showErr(callNameErr, callName, true); callName?.focus(); return }
-    showErr(callNameErr, callName, false)
-    if (!EMAIL_RE.test(callEmail?.value.trim() ?? '')) { showErr(callEmailErr, callEmail, true); callEmail?.focus(); return }
-    showErr(callEmailErr, callEmail, false)
-    if (!selectedStart) { showStep('call'); return }
-
-    const labelSend = callSubmit.dataset.labelSend ?? 'OK'
-    const labelSending = callSubmit.dataset.labelSending ?? '…'
-    callSubmit.disabled = true
-    callSubmit.textContent = labelSending
-    try {
-      const res = await fetch('/api/booking', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          start: selectedStart,
-          name: callName.value.trim(),
-          email: callEmail!.value.trim(),
-          note: callNote?.value.trim() ?? '',
-          lang: isEn() ? 'en' : 'cs',
-          botcheck: botcheck?.checked ?? false,
-        }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (res.status === 409) {
-        // slot mezitím zabraný — zpět na výběr s čerstvými sloty
-        track('contact_error', { flow: 'slot_taken' })
-        showStep('call')
-        await loadSlots(true)
-        showCallStatus(ct().taken)
-        return
-      }
-      if (!res.ok || !data.success) throw new Error(data.message || 'Booking failed')
-      track('contact_call_booked')
-      showStep('call-thanks')
-      requestAnimationFrame(() => callDone?.focus())
-    } catch (err) {
-      console.error('[booking]', err)
-      track('contact_error', { flow: 'booking' })
-      showErr(callSendErr, null, true)
-    } finally {
-      callSubmit.disabled = false
-      callSubmit.textContent = labelSend
-    }
   })
 
   document.querySelectorAll('[data-open-modal]').forEach(el => {
@@ -627,7 +380,7 @@ const t = {
   })
 </script>
 
-<style>
+<style is:global>
 /* ── Overlay ─────────────────────────────────────────────────────────────── */
 .modal { position: fixed; inset: 0; z-index: 500; display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .modal[hidden] { display: none; }
@@ -645,12 +398,6 @@ const t = {
 .modal__close { position: absolute; top: 1rem; right: 1rem; width: 2rem; height: 2rem; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: var(--clr-muted); transition: color 0.2s, background 0.2s; }
 .modal__close:hover { color: var(--clr-text); background: color-mix(in srgb, var(--clr-text) 6%, transparent); }
 
-/* ── Progress (bottom) ───────────────────────────────────────────────────── */
-.modal__progress { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.25rem; }
-.modal__progress[hidden] { display: none; }
-.modal__progress-track { flex: 1; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--clr-text) 10%, transparent); overflow: hidden; }
-.modal__progress-fill { display: block; height: 100%; width: 33.33%; border-radius: 999px; background: var(--clr-accent); transition: width 0.4s var(--ease-out-expo); }
-.modal__progress-count { flex-shrink: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; color: var(--clr-muted); font-variant-numeric: tabular-nums; }
 
 /* ── Greeting ────────────────────────────────────────────────────────────── */
 .modal__greeting { margin: 0; font-size: 0.9375rem; font-weight: 600; color: var(--clr-accent); }
@@ -745,11 +492,11 @@ const t = {
 
 /* Dny i sloty se tvoří v JS (createElement) → nemají Astro scope atribut,
    proto musí být pravidla global, jinak se vůbec neaplikují. */
-:global(.modal__day) { flex-shrink: 0; padding: 0.4em 0.9em; border-radius: 999px; border: 1px solid var(--clr-border); background: transparent; font-size: 0.8125rem; font-weight: 500; color: var(--clr-muted); cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s; white-space: nowrap; }
-:global(.modal__day:hover) { border-color: var(--clr-text); color: var(--clr-text); }
-:global(.modal__day.is-active) { border-color: var(--clr-accent); background: color-mix(in srgb, var(--clr-accent) 10%, transparent); color: var(--clr-accent); }
-:global(.modal__slot) { padding: 0.55em 0; border-radius: 0.6rem; border: 1px solid var(--clr-border); background: transparent; font-size: 0.875rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--clr-text); cursor: pointer; transition: border-color 0.2s, background 0.2s, color 0.2s; }
-:global(.modal__slot:hover) { border-color: var(--clr-accent); background: color-mix(in srgb, var(--clr-accent) 10%, transparent); color: var(--clr-accent); }
+.modal__day { flex-shrink: 0; padding: 0.4em 0.9em; border-radius: 999px; border: 1px solid var(--clr-border); background: transparent; font-size: 0.8125rem; font-weight: 500; color: var(--clr-muted); cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s; white-space: nowrap; }
+.modal__day:hover { border-color: var(--clr-text); color: var(--clr-text); }
+.modal__day.is-active { border-color: var(--clr-accent); background: color-mix(in srgb, var(--clr-accent) 10%, transparent); color: var(--clr-accent); }
+.modal__slot { padding: 0.55em 0; border-radius: 0.6rem; border: 1px solid var(--clr-border); background: transparent; font-size: 0.875rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--clr-text); cursor: pointer; transition: border-color 0.2s, background 0.2s, color 0.2s; }
+.modal__slot:hover { border-color: var(--clr-accent); background: color-mix(in srgb, var(--clr-accent) 10%, transparent); color: var(--clr-accent); }
 
 @media (max-width: 36em) {
   .modal__call-slots { grid-template-columns: repeat(3, 1fr); }

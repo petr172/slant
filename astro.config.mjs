@@ -19,6 +19,8 @@ export default defineConfig({
 
   integrations: [
     sitemap({
+      // Rezervační stránka je jen pro odkazy posílané lidem
+      filter: (page) => !/\/(rezervace|en\/book)\/$/.test(page),
       i18n: {
         defaultLocale: 'cs',
         locales: { cs: 'cs-CZ', en: 'en-US' },

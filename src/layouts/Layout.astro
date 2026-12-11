@@ -13,6 +13,7 @@ interface Props {
   lang?: Lang
   alternateUrl?: string
   extraLd?: object[]
+  noindex?: boolean
 }
 
 const {
@@ -22,6 +23,7 @@ const {
   lang = 'cs',
   alternateUrl,
   extraLd,
+  noindex = false,
 } = Astro.props
 
 // Titulek, který už „Slant“ obsahuje (homepage, blog), nedostane značku podruhé
@@ -96,6 +98,7 @@ const logoHref   = lang === 'cs' ? '/'         : '/en'
 
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
+  {noindex && <meta name="robots" content="noindex" />}
   <meta name="author" content="Slant s.r.o." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <link rel="canonical" href={canonicalURL} />

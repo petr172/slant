@@ -1,0 +1,297 @@
+---
+// Rezervace úvodního callu (Google Calendar přes /api/booking).
+// Používá ji kontaktní modal i stránka /rezervace, proto žádná pevná id a stav drží každá instance zvlášť.
+// Vzhled (třídy modal__*) je v ContactModal.astro, který je na každé stránce.
+import type { Lang } from '../i18n/ui'
+
+interface Props {
+  lang?: Lang
+  inModal?: boolean
+}
+
+const { lang = 'cs', inModal = false } = Astro.props
+const uid = inModal ? 'modal-call' : 'page-call'
+
+const t = {
+  cs: {
+    heading: 'Vyberte si termín',
+    sub: '30 minut · Google Meet · Europe/Prague',
+    write: 'Napište nám',
+    detailHeading: 'Kdo se s námi potká?',
+    namePlaceholder: 'Vaše jméno',
+    emailPlaceholder: 'váš@email.cz',
+    notePlaceholder: 'O čem si chcete promluvit? (volitelné)',
+    errName: 'Napište prosím své jméno.',
+    errEmail: 'Zadejte platný e-mail.',
+    errSend: 'Něco se pokazilo. Zkuste to prosím znovu nebo napište na petr@slant.cz.',
+    back: '← Zpět',
+    confirm: 'Potvrdit rezervaci',
+    booking: 'Rezervuji…',
+    thanks: 'Zarezervováno! Pozvánka s Google Meet odkazem vám právě letí do e-mailu.',
+    close: 'Zavřít',
+    status: {
+      loading: 'Načítám volné termíny…',
+      empty: 'Teď nemáme volný žádný termín. Napište nám a ozveme se.',
+      error: 'Termíny se nepodařilo načíst. Zkuste to znovu, nebo nám napište.',
+      taken: 'Tenhle termín si někdo právě zabral. Vyberte prosím jiný.',
+    },
+  },
+  en: {
+    heading: 'Pick a time',
+    sub: '30 minutes · Google Meet · Europe/Prague',
+    write: 'Write to us',
+    detailHeading: 'Who are we meeting?',
+    namePlaceholder: 'Your name',
+    emailPlaceholder: 'your@email.com',
+    notePlaceholder: 'What would you like to talk about? (optional)',
+    errName: 'Please enter your name.',
+    errEmail: 'Please enter a valid email.',
+    errSend: 'Something went wrong. Please try again or email petr@slant.cz.',
+    back: '← Back',
+    confirm: 'Confirm booking',
+    booking: 'Booking…',
+    thanks: 'Booked! An invite with a Google Meet link is on its way to your inbox.',
+    close: 'Close',
+    status: {
+      loading: 'Loading available times…',
+      empty: 'No open slots right now. Drop us a line instead and we’ll get back to you.',
+      error: 'Couldn’t load available times. Try again, or write to us.',
+      taken: 'Someone just grabbed that slot. Please pick another one.',
+    },
+  },
+}[lang]
+---
+
+<div class="booking" data-booking data-lang={lang} data-status={JSON.stringify(t.status)}>
+  <!-- Výběr termínu -->
+  <div class="modal__step" data-bstep="call">
+    <h2 class="modal__heading">{t.heading}</h2>
+    <p class="modal__call-sub">{t.sub}</p>
+    <p class="modal__call-status" data-b="status" hidden></p>
+    <button type="button" class="modal__btn modal__btn--outline modal__call-fallback" data-b="fallback" hidden>{t.write}</button>
+    <div class="modal__call-days" data-b="days" hidden></div>
+    <div class="modal__call-slots" data-b="slots" hidden></div>
+  </div>
+
+  <!-- Údaje + potvrzení -->
+  <div class="modal__step" data-bstep="call-detail" hidden>
+    <p class="modal__greeting" data-b="picked"></p>
+    <h2 class="modal__heading">{t.detailHeading}</h2>
+    <input class="modal__input" type="text" data-b="name" placeholder={t.namePlaceholder} aria-label={t.namePlaceholder} autocomplete="name" required aria-describedby={`${uid}-name-err`} />
+    <p class="modal__error" id={`${uid}-name-err`} data-b="name-err" hidden>{t.errName}</p>
+    <input class="modal__input" type="email" data-b="email" placeholder={t.emailPlaceholder} aria-label={t.emailPlaceholder} autocomplete="email" required aria-describedby={`${uid}-email-err`} />
+    <p class="modal__error" id={`${uid}-email-err`} data-b="email-err" hidden>{t.errEmail}</p>
+    <textarea class="modal__textarea modal__textarea--sm" data-b="note" rows="3" placeholder={t.notePlaceholder} aria-label={t.notePlaceholder}></textarea>
+    <p class="modal__error" data-b="send-err" hidden>{t.errSend}</p>
+    <!-- Honeypot: skrytý před lidmi, vyplní jen boti -->
+    <input type="checkbox" data-b="botcheck" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:0;height:0;opacity:0" aria-hidden="true" />
+    <div class="modal__actions">
+      <button type="button" class="modal__back" data-b="back">{t.back}</button>
+      <button type="button" class="modal__btn modal__btn--primary" data-b="submit" data-label-send={t.confirm} data-label-sending={t.booking}>{t.confirm}</button>
+    </div>
+  </div>
+
+  <!-- Hotovo -->
+  <div class="modal__step modal__step--thanks" data-bstep="call-thanks" hidden>
+    <div class="modal__thanks-icon">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="var(--clr-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="24" cy="24" r="22"/>
+        <path d="M14 24l7 7 13-14"/>
+      </svg>
+    </div>
+    <p class="modal__thanks-text" tabindex="-1" data-b="thanks">{t.thanks}</p>
+    {inModal && <button type="button" class="modal__btn modal__btn--outline" data-b="done">{t.close}</button>}
+  </div>
+</div>
+
+<script>
+  import { gsap } from 'gsap'
+  import { track } from '../lib/track'
+
+  type SlotDay = { date: string; slots: Array<{ start: string; label: string }> }
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+  document.querySelectorAll<HTMLElement>('[data-booking]').forEach((root) => {
+    const el = <T extends HTMLElement = HTMLElement>(k: string) => root.querySelector(`[data-b="${k}"]`) as T | null
+    const status = JSON.parse(root.dataset.status ?? '{}') as Record<'loading' | 'empty' | 'error' | 'taken', string>
+    const lang = root.dataset.lang === 'en' ? 'en' : 'cs'
+    const statusEl = el('status'), fallback = el('fallback'), days = el('days'), slots = el('slots'), picked = el('picked')
+    const name = el<HTMLInputElement>('name'), email = el<HTMLInputElement>('email'), note = el<HTMLTextAreaElement>('note')
+    const nameErr = el('name-err'), emailErr = el('email-err'), sendErr = el('send-err')
+    const botcheck = el<HTMLInputElement>('botcheck'), submit = el<HTMLButtonElement>('submit')
+
+    let slotDays: SlotDay[] = []
+    let fetchedAt = 0
+    let selectedDay = 0
+    let selectedStart: string | null = null
+    let step = 'call'
+
+    // Modal podle události schová přepínač záložek mimo výběr termínu
+    function show(next: string, report = true) {
+      step = next
+      if (report) track('contact_step_viewed', { step: next })
+      root.dispatchEvent(new CustomEvent('booking:step', { bubbles: true, detail: next }))
+      root.querySelectorAll<HTMLElement>('[data-bstep]').forEach((s) => {
+        const on = s.dataset.bstep === next
+        s.toggleAttribute('hidden', !on)
+        if (on && report) gsap.fromTo(s, { opacity: 0, x: 20 }, { opacity: 1, x: 0, duration: 0.35, ease: 'power3.out' })
+      })
+    }
+
+    function showErr(e: HTMLElement | null, input: HTMLElement | null, on: boolean) {
+      e?.toggleAttribute('hidden', !on)
+      input?.setAttribute('aria-invalid', on ? 'true' : 'false')
+      input?.classList.toggle('is-error', on)
+    }
+
+    function fmtDay(dateStr: string): string {
+      const [y, m, d] = dateStr.split('-').map(Number)
+      const date = new Date(Date.UTC(y, m - 1, d, 12))
+      return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(date)
+    }
+
+    function showStatus(text: string | null, withFallback = false) {
+      if (statusEl) {
+        statusEl.textContent = text ?? ''
+        statusEl.toggleAttribute('hidden', !text)
+      }
+      fallback?.toggleAttribute('hidden', !(text && withFallback))
+    }
+
+    // „Napište nám“: v modalu přepne záložku, na stránce otevře modal s formulářem
+    fallback?.addEventListener('click', () => {
+      if (root.closest('#contact-modal')) document.getElementById('modal-mode-write')?.click()
+      else (window as any).openModal?.()
+    })
+
+    async function loadSlots(force = false) {
+      if (!days || !slots) return
+      if (!force && slotDays.length && Date.now() - fetchedAt < 60_000) { renderDays(); return }
+      showStatus(status.loading)
+      days.setAttribute('hidden', ''); slots.setAttribute('hidden', '')
+      try {
+        const res = await fetch('/api/booking')
+        if (!res.ok) throw new Error(String(res.status))
+        const data = await res.json()
+        slotDays = data.days ?? []
+        fetchedAt = Date.now()
+        selectedDay = 0
+        if (!slotDays.length) { track('contact_error', { flow: 'no_slots' }); showStatus(status.empty, true); return }
+        showStatus(null)
+        renderDays()
+      } catch {
+        track('contact_error', { flow: 'slots_load' })
+        showStatus(status.error, true)
+      }
+    }
+
+    function renderDays() {
+      if (!days || !slots) return
+      if (!slotDays.length) { showStatus(status.empty, true); return }
+      days.innerHTML = ''
+      slotDays.forEach((day, i) => {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.className = 'modal__day' + (i === selectedDay ? ' is-active' : '')
+        b.setAttribute('aria-pressed', String(i === selectedDay))
+        b.textContent = fmtDay(day.date)
+        b.addEventListener('click', () => { selectedDay = i; renderDays() })
+        days.appendChild(b)
+      })
+      days.removeAttribute('hidden')
+      requestAnimationFrame(updateDayFade)
+      renderSlots()
+    }
+
+    // Fade na krajích jen tam, kam se dá ještě scrollovat
+    function updateDayFade() {
+      if (!days) return
+      const { scrollLeft, scrollWidth, clientWidth } = days
+      const left = scrollLeft > 4
+      const right = scrollLeft + clientWidth < scrollWidth - 4
+      const mask = `linear-gradient(to right, ${left ? 'transparent' : '#000'}, #000 1.75rem, #000 calc(100% - 1.75rem), ${right ? 'transparent' : '#000'})`
+      ;(days.style as any).webkitMaskImage = mask
+      days.style.maskImage = mask
+    }
+    days?.addEventListener('scroll', updateDayFade, { passive: true })
+
+    function renderSlots() {
+      if (!slots) return
+      slots.innerHTML = ''
+      const day = slotDays[selectedDay]
+      if (!day) return
+      day.slots.forEach((slot) => {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.className = 'modal__slot'
+        b.textContent = slot.label
+        b.addEventListener('click', () => {
+          selectedStart = slot.start
+          if (picked) picked.textContent = `${fmtDay(day.date)} · ${slot.label}`
+          show('call-detail')
+          requestAnimationFrame(() => name?.focus())
+        })
+        slots.appendChild(b)
+      })
+      slots.removeAttribute('hidden')
+    }
+
+    el('back')?.addEventListener('click', () => show('call'))
+    el('done')?.addEventListener('click', () => (window as any).closeModal?.())
+    name?.addEventListener('input', () => { if (name.value.trim()) showErr(nameErr, name, false) })
+    email?.addEventListener('input', () => { if (EMAIL_RE.test(email.value.trim())) showErr(emailErr, email, false) })
+
+    submit?.addEventListener('click', async () => {
+      showErr(sendErr, null, false)
+      if (!name?.value.trim()) { showErr(nameErr, name, true); name?.focus(); return }
+      showErr(nameErr, name, false)
+      if (!EMAIL_RE.test(email?.value.trim() ?? '')) { showErr(emailErr, email, true); email?.focus(); return }
+      showErr(emailErr, email, false)
+      if (!selectedStart) { show('call'); return }
+
+      submit.disabled = true
+      submit.textContent = submit.dataset.labelSending ?? '…'
+      try {
+        const res = await fetch('/api/booking', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            start: selectedStart,
+            name: name.value.trim(),
+            email: email!.value.trim(),
+            note: note?.value.trim() ?? '',
+            lang,
+            botcheck: botcheck?.checked ?? false,
+          }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (res.status === 409) {
+          // Termín mezitím někdo zabral: zpět na výběr s čerstvými sloty
+          track('contact_error', { flow: 'slot_taken' })
+          show('call')
+          await loadSlots(true)
+          showStatus(status.taken)
+          return
+        }
+        if (!res.ok || !data.success) throw new Error(data.message || 'Booking failed')
+        track('contact_call_booked')
+        show('call-thanks')
+        requestAnimationFrame(() => (el('done') ?? el('thanks'))?.focus())
+      } catch (err) {
+        console.error('[booking]', err)
+        track('contact_error', { flow: 'booking' })
+        showErr(sendErr, null, true)
+      } finally {
+        submit.disabled = false
+        submit.textContent = submit.dataset.labelSend ?? 'OK'
+      }
+    })
+
+    // Termíny se načtou, až je widget vidět (v modalu po přepnutí na záložku). Po dokončené rezervaci začne znovu výběrem.
+    new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return
+      if (step === 'call-thanks') show('call', false)
+      if (step === 'call') loadSlots()
+    }).observe(root)
+  })
+</script>

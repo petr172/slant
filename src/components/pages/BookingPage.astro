@@ -1,0 +1,74 @@
+---
+// Rezervační stránka pro odkazy posílané lidem (/rezervace, /en/book). Mimo vyhledávání a sitemapu.
+import Layout from '../../layouts/Layout.astro'
+import BookingWidget from '../BookingWidget.astro'
+import type { Lang } from '../../i18n/ui'
+
+interface Props {
+  lang?: Lang
+}
+
+const { lang = 'cs' } = Astro.props
+
+const t = {
+  cs: {
+    title: 'Rezervace úvodního hovoru',
+    description: 'Vyberte si termín na 30minutový hovor se studiem Slant přes Google Meet.',
+    eyebrow: 'Úvodní hovor',
+    heading: 'Pojďme si zavolat',
+    lede: 'Probereme, co potřebujete, jestli si sedneme a jak by spolupráce mohla vypadat.',
+    points: ['30 minut přes Google Meet', 'Nezávazně a zdarma', 'Pozvánka vám přijde hned do e-mailu'],
+  },
+  en: {
+    title: 'Book an intro call',
+    description: 'Pick a time for a 30-minute call with Slant on Google Meet.',
+    eyebrow: 'Intro call',
+    heading: 'Let’s talk',
+    lede: 'We’ll go through what you need, whether we’re a good fit and what working together could look like.',
+    points: ['30 minutes on Google Meet', 'Free and with no obligation', 'The invite lands in your inbox right away'],
+  },
+}[lang]
+---
+
+<Layout title={t.title} description={t.description} lang={lang} alternateUrl={lang === 'cs' ? '/en/book' : '/rezervace'} noindex>
+  <section class="book container">
+    <div class="book__intro">
+      <p class="book__eyebrow">{t.eyebrow}</p>
+      <h1 class="book__title">{t.heading}</h1>
+      <p class="book__lede">{t.lede}</p>
+      <ul class="book__points">
+        {t.points.map((p) => <li>{p}</li>)}
+      </ul>
+    </div>
+    <div class="book__card">
+      <BookingWidget lang={lang} />
+    </div>
+  </section>
+</Layout>
+
+<style>
+.book {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
+  gap: var(--sp-xl);
+  align-items: start;
+  padding-block: calc(var(--sp-2xl) + 3rem) var(--sp-3xl);
+}
+.book__eyebrow { margin: 0 0 var(--sp-sm); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--clr-accent); }
+.book__title { margin: 0; font-family: var(--font-display); font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 400; letter-spacing: -0.04em; line-height: 1; }
+.book__lede { margin: var(--sp-md) 0 0; max-width: 28rem; font-size: 1.0625rem; line-height: 1.6; color: var(--clr-muted); }
+.book__points { list-style: none; margin: var(--sp-lg) 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.9375rem; }
+.book__points li { display: flex; align-items: baseline; gap: 0.75rem; }
+.book__points li::before { content: ''; flex-shrink: 0; width: 0.4rem; height: 0.4rem; border-radius: 999px; background: var(--clr-accent); transform: translateY(-0.1em); }
+.book__card {
+  border: 1px solid var(--clr-border);
+  border-radius: 1.5rem;
+  padding: 2rem;
+  min-height: 22rem;
+}
+
+@media (max-width: 48em) {
+  .book { grid-template-columns: minmax(0, 1fr); padding-top: calc(var(--sp-2xl) + 2rem); }
+  .book__card { padding: 1.5rem 1.25rem; }
+}
+</style>
