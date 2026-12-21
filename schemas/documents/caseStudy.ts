@@ -131,6 +131,14 @@ export const caseStudy = defineType({
       description: 'Volitelné video, které se přehraje při najetí na kartu v listingu. Cesta nebo URL k .mp4.',
     }),
     defineField({
+      name: 'heroLottie',
+      title: 'Lottie animace (hero + karta)',
+      type: 'file',
+      group: 'media',
+      options: { accept: '.lottie,.json,application/json' },
+      description: 'Hraje v hero detailu (místo videa) a na kartě v listingu při najetí myší. Cover obrázek je fallback: zobrazí se, než se animace načte, při omezeném pohybu a na kartě na dotykových zařízeních (bez hoveru).',
+    }),
+    defineField({
       name: 'gallery',
       title: 'Galerie',
       type: 'array',

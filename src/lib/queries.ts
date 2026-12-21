@@ -10,6 +10,7 @@ export const ALL_CASE_STUDIES_QUERY = `
     industry,
     coverImage,
     cardVideo,
+    "heroLottieUrl": heroLottie.asset->url,
     featured,
     // pro hero chip náhledy (melt) — pár obrázků z galerie
     "previewImages": (gallery[defined(image.asset)].image + gallery[].items[defined(image.asset)].image)[0...4]
@@ -155,6 +156,7 @@ export const CASE_STUDY_BY_SLUG_QUERY = `
     liveUrl,
     heroVideo,
     cardVideo,
+    "heroLottieUrl": heroLottie.asset->url,
     coverImage,
     brief, briefEn,
     vysledek, vysledekEn,

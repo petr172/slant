@@ -9,6 +9,7 @@ interface Props {
   services?: string[]
   coverImage?: any
   cardVideo?: string
+  cardLottie?: string
   cardImageFallback?: string
   featured?: boolean
   lang?: 'cs' | 'en'
@@ -25,6 +26,8 @@ const workBase = lang === 'en' ? '/en/work' : '/work'
 
 // Optional hover-play video (Sanity field)
 const cardVideo = Astro.props.cardVideo
+// Lottie na hover jen když karta nemá video; cdn.sanity.io nemá CORS → same-origin proxy
+const cardLottie = !cardVideo && Astro.props.cardLottie ? `/api/lottie?u=${encodeURIComponent(Astro.props.cardLottie)}` : null
 
 const Heading = (headingLevel === 3 ? 'h3' : 'h2') as 'h2' | 'h3'
 
@@ -37,7 +40,7 @@ const dims = variant === 'wide'
     : { width: 900, height: 600, widths: [400, 650, 900], sizes: '(max-width: 640px) calc(100vw - 4rem), (max-width: 1024px) 50vw, 33vw' }
 ---
 
-<article class={`case-card case-card--${variant}${cardVideo ? ' case-card--has-video' : ''}`} data-fade>
+<article class={`case-card case-card--${variant}${cardVideo || cardLottie ? ' case-card--has-video' : ''}`} data-fade>
   <a href={`${workBase}/${slug}`} class="case-card__link">
     <div class="case-card__media">
       {coverImage
@@ -56,6 +59,7 @@ const dims = variant === 'wide'
       {cardVideo && (
         <video class="case-card__video" data-card-video src={cardVideo} muted loop playsinline preload="none" aria-hidden="true"></video>
       )}
+      {cardLottie && <div class="case-card__video case-card__lottie" data-card-lottie={cardLottie} aria-hidden="true"></div>}
     </div>
     <div class="case-card__info">
       <Heading class="case-card__title">{title}</Heading>
@@ -133,6 +137,7 @@ const dims = variant === 'wide'
   pointer-events: none;
 }
 .case-card__video.is-playing { opacity: 1; }
+.case-card__lottie :global(canvas) { width: 100%; height: 100%; display: block; }
 
 .case-card__placeholder { width: 100%; height: 100%; background: var(--clr-surface); }
 
@@ -190,6 +195,33 @@ const dims = variant === 'wide'
       video.classList.remove('is-playing')
       video.pause()
       video.currentTime = 0
+    })
+  })
+
+  // Hover-play Lottie: přehrávač se stáhne až při prvním najetí (listing zůstane lehký)
+  document.querySelectorAll<HTMLElement>('[data-card-lottie]').forEach(stage => {
+    const card = stage.closest('.case-card')
+    if (!card) return
+    let player: any = null
+    let hovering = false
+    const start = () => { if (hovering && player?.isLoaded) { player.play(); stage.classList.add('is-playing') } }
+    card.addEventListener('mouseenter', async () => {
+      hovering = true
+      if ((window as any).__reducedMotion) return
+      if (player) return start()
+      const { DotLottie } = await import('@lottiefiles/dotlottie-web')
+      DotLottie.setWasmUrl('/dotlottie-player.wasm')
+      const canvas = document.createElement('canvas')
+      stage.appendChild(canvas)
+      player = new DotLottie({ canvas, src: stage.dataset.cardLottie, loop: true, autoplay: false, layout: { fit: 'cover', align: [0.5, 0.5] } })
+      player.addEventListener('load', start)
+    })
+    card.addEventListener('mouseleave', () => {
+      hovering = false
+      stage.classList.remove('is-playing')
+      player?.pause()
+      // vrátit na začátek až po fade-outu, ať animace neskočí před očima
+      setTimeout(() => { if (!hovering) player?.stop() }, 400)
     })
   })
 </script>
