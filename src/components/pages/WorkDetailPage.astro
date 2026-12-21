@@ -17,6 +17,8 @@ const { lang, slug, cs, allNav = [] } = Astro.props
 
 // Hero video — z Sanity
 const heroVideo = cs?.heroVideo || null
+// Prázdné sekce (bez nadpisu, textu i obrázků) by vykreslily jen prázdný blok s linkou
+const sections = (cs?.sections ?? []).filter((s: any) => s.heading || s.headingEn || s.body?.length || s.bodyEn?.length || s.images?.some((i: any) => i.asset))
 // Hero Lottie má přednost před videem; cover zůstává pod ní jako fallback
 const heroLottie = cs?.heroLottieUrl ? `/api/lottie?u=${encodeURIComponent(cs.heroLottieUrl)}` : null
 
@@ -338,9 +340,9 @@ const caseStudyLd = {
         </section>
       )}
 
-      {cs.sections?.length > 0 && (
+      {sections.length > 0 && (
         <div class="cs-sections container">
-          {cs.sections.map((section: any) => {
+          {sections.map((section: any) => {
             const heading = lang === 'en' ? (section.headingEn || section.heading) : section.heading
             const body    = lang === 'en' && section.bodyEn?.length ? section.bodyEn : section.body
             return (
