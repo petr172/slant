@@ -58,8 +58,9 @@ const resolveMedia = (m: any) => {
   const type = m.videoUrl ? 'video' : 'image'
   const src  = m.videoUrl || full
   const lbIndex = mediaIdx++
-  galleryItems.push({ type, src, thumb, alt: m.alt ?? '' })
-  return { kind: 'media', type, src, thumb, srcset, alt: m.alt ?? '', w, h, lbIndex }
+  const alt = (lang === 'en' && m.altEn) || m.alt || ''
+  galleryItems.push({ type, src, thumb, alt })
+  return { kind: 'media', type, src, thumb, srcset, alt, w, h, lbIndex }
 }
 const resolveLottie = (l: any) => {
   if (!l.lottieUrl) return null

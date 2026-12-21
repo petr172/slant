@@ -177,6 +177,7 @@ export const caseStudy = defineType({
                     defineField({ name: 'videoFile', title: 'Video — nahrát soubor (.mp4)', type: 'file', options: { accept: 'video/mp4,video/webm' }, description: 'Nahraj .mp4 přímo. NEDÁVEJ video do pole „Obrázek" výše — to bere jen obrázky.' }),
                     defineField({ name: 'videoUrl', title: 'Nebo video přes URL (.mp4)', type: 'string', description: 'Alternativa k nahrání — vlož externí URL na .mp4.' }),
                     defineField({ name: 'alt', title: 'Alt text', type: 'string' }),
+                    defineField({ name: 'altEn', title: 'Alt text (EN)', type: 'string' }),
                     defineField({ name: 'caption', title: 'Popisek', type: 'string' }),
                   ],
                   preview: {

@@ -175,7 +175,7 @@ export const CASE_STUDY_BY_SLUG_QUERY = `
         _type, _key,
         image,
         "videoUrl": coalesce(videoFile.asset->url, videoUrl),
-        alt, caption,
+        alt, altEn, caption,
         "lottieUrl": coalesce(file.asset->url, url),
         ratio, loop, autoplay, bg
       }
