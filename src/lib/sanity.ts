@@ -5,11 +5,16 @@ import { createClient } from '@sanity/client'
 const projectId = import.meta.env.PUBLIC_SANITY_PROJECT_ID || 'wgpoci6t'
 const dataset   = import.meta.env.PUBLIC_SANITY_DATASET || 'production'
 
+// V `npm run dev` čte web i drafty (náhled před publikací); produkční build jen publikovaná data.
+const devToken = import.meta.env.DEV ? import.meta.env.SANITY_WRITE_TOKEN : undefined
+
 export const client = createClient({
   projectId,
   dataset,
   apiVersion: '2024-01-01',
-  useCdn: true,
+  ...(devToken
+    ? { useCdn: false, token: devToken, perspective: 'previewDrafts' as const }
+    : { useCdn: true }),
 })
 
 export const previewClient = createClient({
