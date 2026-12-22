@@ -4,7 +4,7 @@ import PortableText from '../PortableText.astro'
 import SanityImage from '../SanityImage.astro'
 import ContactCta from '../ContactCta.astro'
 import { urlFor } from '../../lib/imageUrl'
-import { useTranslations, type Lang } from '../../i18n/ui'
+import { useTranslations, tLabel, type Lang } from '../../i18n/ui'
 
 interface Props {
   lang: Lang
@@ -168,7 +168,7 @@ const caseStudyLd = {
   creator: { '@type': 'Organization', name: 'Slant s.r.o.', url: baseUrl },
   ...(cs?.year && { dateCreated: String(cs.year) }),
   ...(ogImageUrl && { image: ogImageUrl }),
-  ...(cs?.services?.length && { keywords: cs.services.join(', ') }),
+  ...(cs?.services?.length && { keywords: cs.services.map((s: string) => tLabel(s, lang)).join(', ') }),
 }
 ---
 
@@ -240,7 +240,7 @@ const caseStudyLd = {
         <dl class="cs-intro__meta" data-fade>
           {cs.year     && <div class="cs-intro__meta-item"><dt>{t('cs.year')}</dt><dd>{cs.year}</dd></div>}
           {cs.client   && <div class="cs-intro__meta-item"><dt>{t('cs.client')}</dt><dd>{cs.client}</dd></div>}
-          {cs.industry && <div class="cs-intro__meta-item"><dt>{t('cs.industry')}</dt><dd>{cs.industry}</dd></div>}
+          {cs.industry && <div class="cs-intro__meta-item"><dt>{t('cs.industry')}</dt><dd>{tLabel(cs.industry, lang)}</dd></div>}
           {cs.liveUrl  && (
             <div class="cs-intro__meta-item">
               <dt>{t('cs.live')}</dt>
@@ -257,7 +257,7 @@ const caseStudyLd = {
                 <ul class="cs-intro__tags">
                   {cs.services.map((s: string) => (
                     <li>
-                      <a class="cs-intro__tag" href={`${workUrl}?tag=${encodeURIComponent(s)}`}>{s}</a>
+                      <a class="cs-intro__tag" href={`${workUrl}?tag=${encodeURIComponent(s)}`}>{tLabel(s, lang)}</a>
                     </li>
                   ))}
                 </ul>

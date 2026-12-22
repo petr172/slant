@@ -3,7 +3,7 @@ import Layout from '../../layouts/Layout.astro'
 import CaseStudyCard from '../CaseStudyCard.astro'
 import { client } from '../../lib/sanity'
 import { ALL_CASE_STUDIES_QUERY } from '../../lib/queries'
-import { useTranslations, type Lang } from '../../i18n/ui'
+import { useTranslations, tLabel, type Lang } from '../../i18n/ui'
 
 interface Props { lang: Lang }
 
@@ -58,7 +58,7 @@ const tagCount = (tag: string) =>
         </button>
         {allTags.map(tag => (
           <button class="tag-btn" data-tag={tag}>
-            {tag} <span class="tag-btn__count">{tagCount(tag)}</span>
+            {tLabel(tag, lang)} <span class="tag-btn__count">{tagCount(tag)}</span>
           </button>
         ))}
       </div>

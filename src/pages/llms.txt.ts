@@ -3,15 +3,12 @@
 import type { APIRoute } from 'astro'
 import { client } from '../lib/sanity'
 import { ALL_CASE_STUDIES_QUERY, ALL_BLOG_POSTS_QUERY } from '../lib/queries'
+import { tLabel } from '../i18n/ui'
 
 export const prerender = true
 
 const SITE = 'https://slant.cz'
 const clean = (s?: string) => (s ?? '').replace(/\s+/g, ' ').trim()
-const SVC_EN: Record<string, string> = {
-  'Grafický design': 'Graphic design', 'Obalový design': 'Packaging design',
-  'Animace': 'Animation', 'Webdesign': 'Web design',
-}
 
 export const GET: APIRoute = async () => {
   const [projects, posts] = await Promise.all([
@@ -24,7 +21,7 @@ export const GET: APIRoute = async () => {
     .map((p: any) => {
       const title = p.titleEn || p.title
       const desc = clean(p.taglineEn || p.tagline)
-      const svc = (p.services ?? []).map((x: string) => SVC_EN[x] ?? x).join(', ')
+      const svc = (p.services ?? []).map((x: string) => tLabel(x, 'en')).join(', ')
       return `- [${title}](${SITE}/en/work/${p.slug})${desc ? `: ${desc}` : ''}${svc ? ` (${svc})` : ''}`
     })
 

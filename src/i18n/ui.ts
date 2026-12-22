@@ -68,6 +68,23 @@ export const ui = {
   },
 } satisfies Record<Lang, Record<string, string>>
 
+// Služby a odvětví jsou v Sanity jen česky (česká hodnota je i klíč filtru ?tag=).
+// Nové odvětví sem přidej, jinak se v EN zobrazí česky.
+const labelsEn: Record<string, string> = {
+  'Webdesign':       'Web design',
+  'Obalový design':  'Packaging',
+  'Grafický design': 'Graphic design',
+  'Animace':         'Motion design',
+  'Zemědělství':     'Agriculture',
+  'Kamenictví':      'Stonemasonry',
+  'Stavebnictví':    'Construction',
+  'Kosmetika':       'Cosmetics',
+  'Veřejná správa':  'Public sector',
+}
+
+export const tLabel = (value: string, lang: Lang): string =>
+  lang === 'en' ? (labelsEn[value] ?? value) : value
+
 export function useTranslations(lang: Lang) {
   return function t(key: keyof typeof ui['cs']): string {
     return ui[lang][key] ?? ui['cs'][key]

@@ -1,5 +1,6 @@
 ---
 import SanityImage from './SanityImage.astro'
+import { tLabel } from '../i18n/ui'
 
 interface Props {
   title: string
@@ -70,7 +71,7 @@ const dims = variant === 'wide'
   {services?.length ? (
     <div class="case-card__tags">
       {services.slice(0, 3).map(s => (
-        <a href={`${workBase}?tag=${encodeURIComponent(s)}`} class="case-card__tag">{s}</a>
+        <a href={`${workBase}?tag=${encodeURIComponent(s)}`} class="case-card__tag">{tLabel(s, lang)}</a>
       ))}
     </div>
   ) : null}
