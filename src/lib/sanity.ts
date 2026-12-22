@@ -12,9 +12,9 @@ export const client = createClient({
   projectId,
   dataset,
   apiVersion: '2024-01-01',
-  ...(devToken
-    ? { useCdn: false, token: devToken, perspective: 'previewDrafts' as const }
-    : { useCdn: true }),
+  // Bez CDN: build startuje hned po publikaci a CDN v tu chvíli může vracet starou verzi.
+  useCdn: false,
+  ...(devToken && { token: devToken, perspective: 'previewDrafts' as const }),
 })
 
 export const previewClient = createClient({
