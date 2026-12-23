@@ -493,7 +493,7 @@ const caseStudyLd = {
               if (!stages.length) return
               // Self-hostovaný wasm (CSP blokuje jsdelivr/unpkg)
               DotLottie.setWasmUrl('/dotlottie-player.wasm')
-              const reduced = (window as any).__reducedMotion
+              const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
               const mounted = new WeakSet<HTMLElement>()
               function mount(el: HTMLElement) {
                 if (mounted.has(el)) return
@@ -501,12 +501,14 @@ const caseStudyLd = {
                 const canvas = document.createElement('canvas')
                 canvas.className = 'cs-gallery__lottie-canvas'
                 el.appendChild(canvas)
-                new DotLottie({
+                const player = new DotLottie({
                   canvas,
                   src: el.dataset.lottieSrc,
                   loop: el.dataset.lottieLoop !== 'false',
                   autoplay: !reduced && el.dataset.lottieAutoplay !== 'false',
                 })
+                // Omezený pohyb: místo prvního snímku ukaž prostředek animace (hotové logo)
+                if (reduced) player.addEventListener('load', () => player.setFrame(Math.floor(player.totalFrames / 2)))
               }
               if (!('IntersectionObserver' in window)) { stages.forEach(mount); return }
               const io = new IntersectionObserver((ents) => {
