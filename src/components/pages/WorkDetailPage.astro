@@ -232,14 +232,13 @@ const caseStudyLd = {
             class="cs-intro__title text-display"
             data-sanity={lang === 'en' ? 'titleEn' : 'title'}
           >{title}</h1>
-          {cs.client && <span class="cs-intro__client">{cs.client}</span>}
+          {cs.client && <span class="cs-intro__client"><span class="sr-only">{t('cs.client')}: </span>{cs.client}</span>}
         </div>
 
         <hr class="cs-intro__divider" data-fade />
 
         <dl class="cs-intro__meta" data-fade>
           {cs.year     && <div class="cs-intro__meta-item"><dt>{t('cs.year')}</dt><dd>{cs.year}</dd></div>}
-          {cs.client   && <div class="cs-intro__meta-item"><dt>{t('cs.client')}</dt><dd>{cs.client}</dd></div>}
           {cs.industry && <div class="cs-intro__meta-item"><dt>{t('cs.industry')}</dt><dd>{tLabel(cs.industry, lang)}</dd></div>}
           {cs.liveUrl  && (
             <div class="cs-intro__meta-item">
@@ -740,12 +739,9 @@ const caseStudyLd = {
 .cs-intro__title { margin: 0; max-width: 18ch; }
 .cs-intro__client {
   flex-shrink: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(1.1rem, 2.5vw, 1.75rem);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--clr-muted);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--clr-text);
 }
 
 .cs-intro__divider {
