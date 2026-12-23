@@ -207,6 +207,7 @@ export const caseStudy = defineType({
                     defineField({ name: 'ratio', title: 'Poměr stran (např. 16:9)', type: 'string', description: 'Rezervuje výšku. Výchozí 16:9.', initialValue: '16:9' }),
                     defineField({ name: 'loop', title: 'Smyčka', type: 'boolean', initialValue: true }),
                     defineField({ name: 'autoplay', title: 'Přehrát automaticky', type: 'boolean', initialValue: true }),
+                    defineField({ name: 'scrub', title: 'Řídit scrollem', type: 'boolean', initialValue: false, description: 'Animace se posouvá podle scrollu stránky místo přehrávání.' }),
                     defineField({ name: 'bg', title: 'Barva pozadí (např. #0c0c0b nebo transparent)', type: 'string', initialValue: 'transparent' }),
                     defineField({ name: 'alt', title: 'Popis', type: 'string' }),
                   ],

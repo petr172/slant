@@ -70,7 +70,7 @@ const resolveLottie = (l: any) => {
   if (!l.lottieUrl) return null
   return {
     kind: 'lottie', src: `/api/lottie?u=${encodeURIComponent(l.lottieUrl)}`, pt: ratioToPct(l.ratio),
-    loop: l.loop !== false, autoplay: l.autoplay !== false, bg: l.bg || 'transparent', alt: l.alt ?? '',
+    loop: l.loop !== false, autoplay: l.autoplay !== false, scrub: l.scrub === true, bg: l.bg || 'transparent', alt: l.alt ?? '',
   }
 }
 
@@ -316,7 +316,7 @@ const caseStudyLd = {
                     </div>
                   ) : item.kind === 'lottie' ? (
                     <div class="cs-gallery__block cs-gallery__lottie" style={`--lottie-pt:${item.pt}%;--lottie-bg:${item.bg}`}>
-                      <div class="cs-gallery__lottie-stage" data-lottie-src={item.src} data-lottie-loop={String(item.loop)} data-lottie-autoplay={String(item.autoplay)} role="img" aria-label={item.alt}></div>
+                      <div class="cs-gallery__lottie-stage" data-lottie-src={item.src} data-lottie-loop={String(item.loop)} data-lottie-autoplay={String(item.autoplay)} data-lottie-scrub={item.scrub ? '' : undefined} role="img" aria-label={item.alt}></div>
                     </div>
                   ) : (
                     <button class={`cs-gallery__item${cover ? ' cs-gallery__item--cover' : ''}`} type="button" data-lightbox-index={item.lbIndex} aria-label={lang === 'cs' ? 'Zvětšit' : 'Open'}>
@@ -501,11 +501,25 @@ const caseStudyLd = {
                 const canvas = document.createElement('canvas')
                 canvas.className = 'cs-gallery__lottie-canvas'
                 el.appendChild(canvas)
+                const scrub = 'lottieScrub' in el.dataset
                 const player = new DotLottie({
                   canvas,
                   src: el.dataset.lottieSrc,
                   loop: el.dataset.lottieLoop !== 'false',
-                  autoplay: !reduced && el.dataset.lottieAutoplay !== 'false',
+                  autoplay: !reduced && !scrub && el.dataset.lottieAutoplay !== 'false',
+                })
+                // Řízeno scrollem: střed bloku jde od 90 % k 10 % výšky okna = celá animace
+                if (scrub && !reduced) player.addEventListener('load', () => {
+                  let last = -1 // první snímek je potřeba vykreslit ručně
+                  const update = () => {
+                    const r = el.getBoundingClientRect()
+                    const p = Math.min(1, Math.max(0, (0.9 - (r.top + r.height / 2) / window.innerHeight) / 0.8))
+                    const frame = Math.round(p * (player.totalFrames - 1))
+                    if (frame !== last) player.setFrame((last = frame))
+                  }
+                  window.addEventListener('scroll', update, { passive: true })
+                  window.addEventListener('resize', update)
+                  update()
                 })
                 // Omezený pohyb: místo prvního snímku ukaž prostředek animace (hotové logo)
                 if (reduced) player.addEventListener('load', () => player.setFrame(Math.floor(player.totalFrames / 2)))
