@@ -113,6 +113,7 @@ export const caseStudy = defineType({
           type: 'string',
           title: 'Alt text',
         }),
+        defineField({ name: 'altEn', type: 'string', title: 'Alt text (EN)' }),
       ],
       validation: (r) => r.required(),
     }),
@@ -208,8 +209,10 @@ export const caseStudy = defineType({
                     defineField({ name: 'loop', title: 'Smyčka', type: 'boolean', initialValue: true }),
                     defineField({ name: 'autoplay', title: 'Přehrát automaticky', type: 'boolean', initialValue: true }),
                     defineField({ name: 'scrub', title: 'Řídit scrollem', type: 'boolean', initialValue: false, description: 'Animace se posouvá podle scrollu stránky místo přehrávání.' }),
+                    defineField({ name: 'pin', title: 'Zastavit stránku při scrollu', type: 'boolean', initialValue: false, description: 'Celá stránka stojí, dokud animace nedojede, pak pokračuje. Jen pro 1 položku na řádku; na mobilu se ořízne na čtverec.', hidden: ({ parent }) => !parent?.scrub }),
                     defineField({ name: 'bg', title: 'Barva pozadí (např. #0c0c0b nebo transparent)', type: 'string', initialValue: 'transparent' }),
                     defineField({ name: 'alt', title: 'Popis', type: 'string' }),
+                    defineField({ name: 'altEn', title: 'Popis (EN)', type: 'string' }),
                   ],
                   preview: {
                     select: { alt: 'alt' },

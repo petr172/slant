@@ -47,7 +47,7 @@ const dims = variant === 'wide'
       {coverImage
         ? <SanityImage
             image={coverImage}
-            alt={coverImage?.alt ?? title}
+            alt={(lang === 'en' && coverImage?.altEn) || coverImage?.alt || title}
             width={dims.width}
             height={dims.height}
             widths={dims.widths}
