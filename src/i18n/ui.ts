@@ -80,6 +80,7 @@ const labelsEn: Record<string, string> = {
   'Stavebnictví':    'Construction',
   'Kosmetika':       'Cosmetics',
   'Veřejná správa':  'Public sector',
+  'Strojírenství':   'Engineering',
 }
 
 export const tLabel = (value: string, lang: Lang): string =>
